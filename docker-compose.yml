@@ -1,0 +1,23 @@
+services:
+  warehouse:
+    build: .
+    command: uvicorn mock_warehouse:app --host 0.0.0.0 --port 9000
+    environment:
+      - MOCK_DELAY=${MOCK_DELAY:-0}
+      - MOCK_UNAVAILABLE=${MOCK_UNAVAILABLE:-0}
+    ports:
+      - "9000:9000"
+
+  app:
+    build: .
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000
+    environment:
+      - WAREHOUSE_BASE_URL=http://warehouse:9000
+      - WAREHOUSE_READ_TIMEOUT=${WAREHOUSE_READ_TIMEOUT:-2.0}
+      - CIRCUIT_FAILURE_THRESHOLD=${CIRCUIT_FAILURE_THRESHOLD:-3}
+      - CIRCUIT_OPEN_SECONDS=${CIRCUIT_OPEN_SECONDS:-15.0}
+      - BULKHEAD_LIMIT=${BULKHEAD_LIMIT:-5}
+    ports:
+      - "8000:8000"
+    depends_on:
+      - warehouse
